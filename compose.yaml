@@ -1,0 +1,28 @@
+name: campus-coursework
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: campus
+      MYSQL_USER: campus
+      MYSQL_PASSWORD: local-campus-db
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - campus_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -u campus campus -e 'SELECT 1 FROM messages LIMIT 1'"]
+      interval: 4s
+      timeout: 4s
+      retries: 45
+  app:
+    build: .
+    ports: ["127.0.0.1:3080:3080"]
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: local-campus-db
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  campus_data:
